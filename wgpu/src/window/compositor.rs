@@ -471,10 +471,14 @@ impl graphics::Compositor for Compositor {
     ) {
         // windows past the GPU texture limit render clipped instead of panicking
         let max_extent = self.engine.device.limits().max_texture_dimension_2d;
+        // Let custom primitives copy what is already drawn (a backdrop for
+        // glass effects), where the surface supports being a copy source.
+        let copy_src = surface.get_capabilities(&self.adapter).usages
+            & wgpu::TextureUsages::COPY_SRC;
         surface.configure(
             &self.engine.device,
             &wgpu::SurfaceConfiguration {
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | copy_src,
                 format: self.format,
                 present_mode: self.settings.present_mode,
                 width: width.min(max_extent),
